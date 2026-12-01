@@ -30,7 +30,11 @@ function whack(i,px,py){const h=WM.holes[i];WM.ham.sw=1;WM.taps++;const m=h.m;
   if(WM.combo>=5&&WM.combo%5==0){WM.msg={t:'COMBO X'+String(Math.min(3,1+Math.floor(WM.combo/5)*.5)).replace('.',','),c:'#ff7ad0',T:0};fx('whCombo',WM.combo/5,.05)}return true}
  // coup dans le vide : la série s'arrête
  WM.combo=0;WM.misses++;fx('whMiss');for(let k=0;k<6;k++){const a=-Math.PI*Math.random(),v=30+Math.random()*60;WM.parts.push({x:h.cx,y:h.cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.35,c:'#8a5a32',s:2})}return false}
-function holeAt(x,y){for(let i=0;i<9;i++){const h=WM.holes[i];if(Math.abs(x-h.cx)<h.r*1.05&&y>h.cy-h.r*2.05&&y<h.cy+h.ry*1.6)return i}return -1}
+function holeAt(x,y){
+ // rendu 3D : d'abord les personnages sortis (du premier plan vers le fond, d'après leur silhouette projetée), puis l'ouverture des trous
+ if(D3()){for(let i=8;i>=0;i--){const h=WM.holes[i],b=h.box;if(b&&x>=b.x0-h.r*.15&&x<=b.x1+h.r*.15&&y>=b.top-h.r*.1&&y<=b.y1+h.ry*.6)return i}
+  for(let i=8;i>=0;i--){const h=WM.holes[i],dx=(x-h.cx)/(h.r*1.3),dy=(y-h.cy)/(h.ry*1.6);if(dx*dx+dy*dy<=1)return i}return -1}
+ for(let i=0;i<9;i++){const h=WM.holes[i];if(Math.abs(x-h.cx)<h.r*1.05&&y>h.cy-h.r*2.05&&y<h.cy+h.ry*1.6)return i}return -1}
 // ---------- mise à jour ----------
 function update(dt,inp){dt=Math.min(dt,.05);WM.t+=dt;inp=inp||{};const n=inp.okN||0,ok=WM.okN!=null&&n>WM.okN;WM.okN=n;const q=inp.dirQ&&inp.dirQ.length?inp.dirQ.splice(0):[];
  q.forEach(d=>{const c=WM.cur,x=c%3,y=c/3|0;WM.cur=d=='left'?y*3+Math.max(0,x-1):d=='right'?y*3+Math.min(2,x+1):d=='up'?Math.max(0,y-1)*3+x:Math.min(2,y+1)*3+x;WM.kbd=1});
@@ -98,7 +102,7 @@ function field(x,w,h){R(x,0,0,w,h,'#5cb845');for(let y=0;y<h;y+=10)R(x,0,y,w,5,'
 function btn(x,b,label,col,dk,sel){R(x,b.x,b.y+2,b.w,b.h,dk);R(x,b.x,b.y,b.w,b.h,col);R(x,b.x,b.y,b.w,1,'rgba(255,255,255,.45)');if(sel){x.globalAlpha=.6+.4*Math.sin(WM.t*8);R(x,b.x-2,b.y-2,b.w+4,1,'#fff');R(x,b.x-2,b.y+b.h+3,b.w+4,1,'#fff');R(x,b.x-2,b.y-2,1,b.h+6,'#fff');R(x,b.x+b.w+1,b.y-2,1,b.h+6,'#fff');x.globalAlpha=1}axCText(x,label,b.x+b.w/2,b.y+Math.round((b.h-7)/2),'#1a0c20',1)}
 function sonBtn(x,b){R(x,b.x,b.y+2,b.w,b.h,'#1a0c20');R(x,b.x,b.y,b.w,b.h,'#2a2160');const c='#ffffff',sw=b.w,sx=b.x,sy=b.y;R(x,sx+sw*.18,sy+sw*.38,sw*.16,sw*.24,c);for(let i=0;i<sw*.28;i++)R(x,sx+sw*.34+i,sy+sw*.38-i*.6,1,sw*.24+i*1.2,c);
  if(WM.son==0){R(x,sx+sw*.72,sy+sw*.36,1,sw*.28,c);R(x,sx+sw*.82,sy+sw*.28,1,sw*.44,c)}else if(WM.son==1)R(x,sx+sw*.72,sy+sw*.36,1,sw*.28,'#ff9a1f');else for(let i=0;i<sw*.5;i++)R(x,sx+sw*.25+i,sy+sw*.25+i,2,2,'#ff4f6a')}
-function hud(x,w){const L=WM.L,hb=L.hb;R(x,0,0,w,hb,'#5a3216');for(let i=0;i<w;i+=14)R(x,i,0,1,hb,'#4a2810');R(x,0,hb-3,w,3,'#3a1e0a');R(x,0,0,w,2,'#8a5a2e');
+function hud(x,w){const L=WM.L,hb=L.hb;if(D3()){R(x,0,0,w,hb,'rgba(14,11,10,.86)');R(x,0,hb-1,w,1,'rgba(214,170,90,.7)')}else{R(x,0,0,w,hb,'#5a3216');for(let i=0;i<w;i+=14)R(x,i,0,1,hb,'#4a2810');R(x,0,hb-3,w,3,'#3a1e0a');R(x,0,0,w,2,'#8a5a2e')}
  R(x,L.quit.x,L.quit.y+2,L.quit.w,L.quit.h,'#5a0a14');R(x,L.quit.x,L.quit.y,L.quit.w,L.quit.h,'#e0533d');axCText(x,'QUITTER',L.quit.x+L.quit.w/2,L.quit.y+Math.round((L.quit.h-7)/2),'#ffffff',1,'#5a0a14');sonBtn(x,L.son);
  const midL=L.quit.x+L.quit.w+6,midR=L.son.x-6,mw=midR-midL,sc=Math.max(1,Math.min(3,Math.floor((hb-12)/7),Math.floor(mw*.5/Math.max(1,axTW(fmt(WM.score||0),1)))));
  axText(x,'SCORE',midL,4,'#ffd166');axText(x,fmt(WM.score||0),midL,13,'#ffffff',Math.min(sc,Math.max(1,Math.floor((hb-17)/7))),'#1a0c06');
@@ -106,7 +110,54 @@ function hud(x,w){const L=WM.L,hb=L.hb;R(x,0,0,w,hb,'#5a3216');for(let i=0;i<w;i
  // barre de temps et combo sous le bandeau
  const by=hb+2,bw=w-12,k=(WM.phase=='play'||WM.phase=='over'?WM.time:DUR)/DUR;R(x,6,by,bw,5,'#3a1e0a');R(x,6,by,Math.round(bw*k),5,k<.17?'#ff4f6a':k<.4?'#ffb347':'#7cff6b');R(x,6,by,Math.round(bw*k),1,'rgba(255,255,255,.5)');
  if(WM.combo>=2&&WM.phase=='play'){const m=Math.min(3,1+Math.floor(WM.combo/5)*.5),t='COMBO '+WM.combo+(m>1?'  X'+String(m).replace('.',','):'');const cw2=axTW(t)+10;R(x,w/2-cw2/2,by+8,cw2,12,'rgba(26,12,32,.75)');axCText(x,t,w/2,by+10,m>1?'#ff7ad0':'#ffe14f')}}
-function draw(x,w,h){if(!WM.L||WM.W!=w||WM.H!=h)layout(w,h);x.imageSmoothingEnabled=false;const L=WM.L;field(x,w,h);
+// ---------- rendu 3D (moteur mole3d.js) ; sans WebGL, le rendu 2D d'origine est conservé ----------
+// qualité adaptative : la résolution du rendu 3D baisse si l'appareil peine ; un appareil vraiment trop lent repasse au rendu 2D
+const PERF={q:1,acc:0,n:0,win:0,off:false,slow:0};
+const D3=()=>!PERF.off&&typeof MOLE3D!='undefined'&&MOLE3D.init();
+function perf(dt){if(PERF.off||PERF.lock||dt<=0||dt>1)return;PERF.acc+=dt;PERF.n++;if(PERF.acc<.75)return;const a=PERF.acc/PERF.n;PERF.acc=0;PERF.n=0;PERF.win++;
+ if(a>.034){PERF.q=Math.max(.45,PERF.q*.8);if(a>.09||PERF.q<=.45&&a>.05)PERF.slow++;else PERF.slow=0}else{PERF.slow=0;if(a<.019&&PERF.win%4==0)PERF.q=Math.min(1,PERF.q*1.1)}
+ if(PERF.slow>=1&&(a>.09||PERF.q<=.45)){PERF.off=true;glHide();WM.L=null;try{console.info('Whack-a-Mole : appareil trop lent pour la 3D, rendu 2D')}catch(e){}}}
+const FX3=[];// effets à l'écran : poussière à la sortie, onde de choc et étincelles douces à l'impact
+function fx3(ev,w,h){ev.forEach(e=>{const H=WM.holes[e.i];if(!H)return;
+ if(e.k=='rise')for(let k=0;k<7;k++){const a=Math.PI*(.05+.9*Math.random());FX3.push({t:'dust',x:H.cx+Math.cos(a)*H.r*1.1,y:H.cy-Math.sin(a)*H.ry*.4,vx:Math.cos(a)*H.r*.9,vy:-H.r*(.25+Math.random()*.3),l:.5+Math.random()*.25,L:.75,s:H.r*(.12+Math.random()*.1)})}
+ if(e.k=='hit'){const b=H.box,y=b?b.top+(H.cy-b.top)*.3:H.cy-H.r;FX3.push({t:'ring',x:H.cx,y,l:.38,L:.38,s:H.r*(e.gold?2.2:1.7),gold:e.gold});
+  for(let k=0;k<(e.gold?14:8);k++){const a=-Math.PI*Math.random(),v=H.r*(2.2+Math.random()*2.5);FX3.push({t:'spark',x:H.cx,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.45+Math.random()*.25,L:.7,s:H.r*(.05+Math.random()*.05),gold:e.gold})}}})}
+function drawFx3(x,dt){x.save();FX3.forEach(p=>{p.l-=dt;if(p.vx!=null){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t=='spark')p.vy+=p.s*60*dt;else{p.vx*=.92;p.vy*=.92}}const k=Math.max(0,p.l/p.L);
+ if(p.t=='dust'){x.globalAlpha=.28*k;x.fillStyle='#c9b39a';x.beginPath();x.arc(p.x,p.y,p.s*(1.6-k*.6),0,7);x.fill()}
+ else if(p.t=='ring'){x.globalAlpha=.75*k;x.strokeStyle=p.gold?'#ffd56a':'#fff4e0';x.lineWidth=Math.max(1,p.s*.08*k);x.beginPath();x.ellipse(p.x,p.y,p.s*(1-k*.75),p.s*(1-k*.75)*.45,0,0,7);x.stroke()}
+ else{x.globalCompositeOperation='lighter';x.globalAlpha=k;const g=x.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s*2.2);g.addColorStop(0,p.gold?'rgba(255,220,120,1)':'rgba(255,246,225,1)');g.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=g;x.fillRect(p.x-p.s*2.2,p.y-p.s*2.2,p.s*4.4,p.s*4.4);x.globalCompositeOperation='source-over'}});
+ x.restore();for(let i=FX3.length-1;i>=0;i--)if(FX3[i].l<=0)FX3.splice(i,1)}
+let lastD3=0;
+// la toile WebGL est posée directement sous la toile haute résolution de la borne (aucune recopie d'image : plus rapide sur téléphone)
+function glShow(cv,w,h){try{const hi=AX.hi,L=AX.L,S=arcGS();if(!hi||hi.hidden||!L)return false;if(cv.parentNode!==hi.parentNode){cv.className='arcHi arcGl';cv.setAttribute('aria-hidden','true');hi.parentNode.insertBefore(cv,hi)}
+ const hw=parseFloat(hi.style.width)||hi.clientWidth,hh=parseFloat(hi.style.height)||hi.clientHeight,sx=hw/L.W,sy=hh/L.H;const st=cv.style,l=(parseFloat(hi.style.left)||0)+S.x*sx+'px',t=(parseFloat(hi.style.top)||0)+S.y*sy+'px',ww=w*sx+'px',hh2=h*sy+'px';
+ if(st.left!=l)st.left=l;if(st.top!=t)st.top=t;if(st.width!=ww)st.width=ww;if(st.height!=hh2)st.height=hh2;if(!st.position)st.position=getComputedStyle(hi).position;cv.hidden=false;return true}catch(e){return false}}
+function glHide(){try{const c=MOLE3D.E3.cv;if(c)c.hidden=true}catch(e){}}
+function draw3d(x,w,h){if(!WM.L||WM.W!=w||WM.H!=h)layout(w,h);const L=WM.L,now=performance.now()/1000,raw=lastD3?now-lastD3:.016,dt=Math.min(.05,raw);lastD3=now;perf(raw);if(PERF.off)return false;
+ const k=(x.getTransform?x.getTransform().a:1)||1;
+ // maillet : suit le doigt, ou se place au-dessus de la case choisie au clavier ; sa tête vise le haut du personnage
+ let hammer=null;if((WM.phase=='play'||WM.phase=='count')&&(WM.kbd||WM.ham.vis>0)){const H=WM.holes[WM.cur];let sx=WM.kbd?H.cx:WM.ham.x,sy=WM.kbd?H.cy:WM.ham.y,py=.12;
+  const i=WM.kbd?WM.cur:holeAt(sx,sy);if(i>=0){const m=WM.holes[i].m,yy=MOLE3D.shown(m);py=m&&yy>.05?.06+yy*1.18:.12;if(WM.kbd){const c=MOLE3D.HOLES[i];hammer={x:c[0],y:py,z:c[1]+.02,sw:WM.ham.sw}}}
+  if(!hammer){const p=MOLE3D.unproject(sx,sy,w,h,py);if(p)hammer={x:p[0],y:py,z:p[2],sw:WM.ham.sw}}}
+ // accueil : le personnage du trou central sort, se fait taper et rentre, en boucle
+ let demo=null;if(WM.phase=='home'){const ph=(WM.t%2.4)/2.4;demo={y:ph<.15?MOLE3D.shown({st:'rise',y:ph/.15}):ph<.7?1:ph<.8?1-(ph-.7)/.1:0,hit:ph>.45&&ph<.75};
+  hammer={x:.02,y:demo.y>.05?.06+demo.y*1.18:.12,z:.02,sw:ph>.38&&ph<.5?1-(ph-.38)/.12:0};if(ph>.45&&ph<.47&&!WM._dh){WM._dh=1;fx3([{k:'hit',i:4}],w,h)}if(ph>.6)WM._dh=0}
+ const top=L.hb+(WM.phase=='home'?L.hb*2.4:Math.round(L.hb*.75)+6);
+ const r=MOLE3D.render(WM,w,h,k,top,{img:FACE.img,eyes:FACE.eyes,tilt:TILT},{hammer,demo,q:PERF.q});if(!r)return false;
+ glShow(r.cv,w,h)||(x.save(),x.imageSmoothingEnabled=true,x.drawImage(r.cv,0,0,w,h),x.restore());fx3(r.ev,w,h);
+ // vignettage doux (profondeur, regard vers le centre du plateau)
+ const vg=x.createRadialGradient(w/2,h*.55,Math.min(w,h)*.35,w/2,h*.55,Math.max(w,h)*.8);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=vg;x.fillRect(0,0,w,h);
+ x.imageSmoothingEnabled=false;
+ if(WM.phase=='home'){home(x,w,h);drawFx3(x,dt);return true}
+ if(WM.kbd&&WM.phase=='play'){const H=WM.holes[WM.cur];x.save();x.globalAlpha=.55+.3*Math.sin(WM.t*8);x.strokeStyle='#fff1c8';x.lineWidth=Math.max(1.5,H.r*.08);x.beginPath();x.ellipse(H.cx,H.cy,H.r*1.45,H.ry*1.55,0,0,7);x.stroke();x.restore()}
+ drawFx3(x,dt);
+ x.save();WM.parts.forEach(p=>{x.globalAlpha=Math.min(1,p.l*3)*.85;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,Math.max(.8,p.s*.55),0,7);x.fill()});x.restore();x.globalAlpha=1;
+ WM.pops.forEach(p=>{x.globalAlpha=Math.min(1,(.9-p.T)*3);axCText(x,p.t,p.x,p.y-p.T*26,p.c,p.big?2:1,'#1a0c06');x.globalAlpha=1});
+ hud(x,w);
+ if(WM.msg&&WM.phase!='over'){const m=WM.msg,sc=Math.max(1,Math.min(3,Math.floor((w-10)/axTW(m.t,1))));x.globalAlpha=Math.min(1,(1.3-m.T)*3);axCText(x,m.t,w/2,Math.round(h*.42-m.T*10),m.c,sc,'#1a0c06');x.globalAlpha=1}
+ if(WM.phase=='count'){const c=Math.ceil(WM.cd);if(c>0&&c<=3){const sc=Math.max(3,Math.min(9,Math.floor(Math.min(w,h)/22)));axCText(x,String(c),w/2,Math.round(h*.45),'#ffe14f',sc,'#1a0c06')}}
+ if(WM.phase=='over')overScreen(x,w,h);return true}
+function draw(x,w,h){if(D3()&&draw3d(x,w,h))return;if(!WM.L||WM.W!=w||WM.H!=h)layout(w,h);x.imageSmoothingEnabled=false;const L=WM.L;field(x,w,h);
  if(WM.phase=='home'){home(x,w,h);return}
  WM.holes.forEach(H=>{hole(x,H,true);const m=H.m;if(m&&m.y>0){x.save();x.beginPath();x.rect(H.cx-H.r*1.5,0,H.r*3,H.cy+1);x.clip();mole(x,H.cx,H.cy+H.ry*.4,H.r,m.y,m.ex,m.gold,m.st=='hit',WM.t);x.restore()}hole(x,H,false)});
  if(WM.kbd&&WM.phase=='play'){const H=WM.holes[WM.cur];x.globalAlpha=.6+.3*Math.sin(WM.t*8);for(let i=0;i<4;i++){const a=i*Math.PI/2+WM.t*2;R(x,H.cx+Math.cos(a)*H.r*1.15-2,H.cy+Math.sin(a)*H.ry*1.6-2,4,4,'#ffffff')}x.globalAlpha=1}
@@ -117,13 +168,16 @@ function draw(x,w,h){if(!WM.L||WM.W!=w||WM.H!=h)layout(w,h);x.imageSmoothingEnab
  if(WM.msg&&WM.phase!='over'){const m=WM.msg,sc=Math.max(1,Math.min(3,Math.floor((w-10)/axTW(m.t,1))));x.globalAlpha=Math.min(1,(1.3-m.T)*3);axCText(x,m.t,w/2,Math.round(L.gy+L.cell*1.4-m.T*10),m.c,sc,'#1a0c06');x.globalAlpha=1}
  if(WM.phase=='count'){const c=Math.ceil(WM.cd);if(c>0&&c<=3){const sc=Math.max(3,Math.min(9,Math.floor(Math.min(w,h)/22)));axCText(x,String(c),w/2,Math.round(h*.45),'#ffe14f',sc,'#1a0c06')}}
  if(WM.phase=='over')overScreen(x,w,h)}
-function home(x,w,h){const L=WM.L;R(x,0,0,w,h,'rgba(20,10,4,.35)');R(x,0,0,w,L.hb,'#5a3216');for(let i=0;i<w;i+=14)R(x,i,0,1,L.hb,'#4a2810');R(x,0,L.hb-3,w,3,'#3a1e0a');const ts=Math.max(2,Math.min(5,Math.floor((w-16)/axTW('WHACK-A-MOLE',1))));let y=L.top+4;
+function home(x,w,h){const L=WM.L,d3=D3();if(!d3){R(x,0,0,w,h,'rgba(20,10,4,.35)');R(x,0,0,w,L.hb,'#5a3216');for(let i=0;i<w;i+=14)R(x,i,0,1,L.hb,'#4a2810');R(x,0,L.hb-3,w,3,'#3a1e0a')}else{R(x,0,0,w,L.hb,'rgba(14,11,10,.86)');R(x,0,L.hb-1,w,1,'rgba(214,170,90,.7)')}const ts=Math.max(2,Math.min(5,Math.floor((w-16)/axTW('WHACK-A-MOLE',1))));let y=L.top+4;
  axCText(x,'WHACK-A-MOLE',w/2,y,'#ffe14f',ts,'#5a1e0a');y+=7*ts+6;axCText(x,'LE TAPE-TAUPE',w/2,y,'#ffffff',Math.max(1,ts-2),'#5a1e0a');y+=7*Math.max(1,ts-2)+12;
  // illustration : une taupe qui sort et le marteau qui s'abat
- const r=Math.round(Math.min(w*.16,h*.09)),H={cx:w/2,cy:y+r*2.4,r,ry:Math.max(4,Math.round(r*.36))},ph=(WM.t%2.4)/2.4,rise=ph<.15?ph/.15:ph<.7?1:ph<.8?1-(ph-.7)/.1:0,hit=ph>.45&&ph<.75;
+ if(d3){const C=WM.holes[4];if(C&&C.box&&(WM.t%2.4)/2.4>.45&&(WM.t%2.4)/2.4<.55)axCText(x,'BONK !',C.cx-C.r*2.4,C.box.top,'#ffffff',1,'#1a0c06');
+  // règles et bouton en bas, sur un panneau sombre translucide
+  const nl=5;y=Math.max(y,h-(nl*11+16+16+22+22));R(x,0,y-10,w,h-y+10,'rgba(12,9,8,.72)');R(x,0,y-10,w,1,'rgba(214,170,90,.55)')}
+ else{const r=Math.round(Math.min(w*.16,h*.09)),H={cx:w/2,cy:y+r*2.4,r,ry:Math.max(4,Math.round(r*.36))},ph=(WM.t%2.4)/2.4,rise=ph<.15?ph/.15:ph<.7?1:ph<.8?1-(ph-.7)/.1:0,hit=ph>.45&&ph<.75;
  hole(x,H,true);x.save();x.beginPath();x.rect(H.cx-r*1.5,0,r*3,H.cy+1);x.clip();mole(x,H.cx,H.cy+H.ry*.4,r,rise,ph<.3?'coquin':'joie',false,hit,WM.t);x.restore();hole(x,H,false);
  hammer(x,H.cx+r*1.1,H.cy-r*1.9,ph>.38&&ph<.5?1-(ph-.38)/.12:0,r);if(hit&&ph<.55)axCText(x,'BONK !',H.cx-r*1.6,H.cy-r*2.2,'#ffffff',1,'#1a0c06');
- y=H.cy+r+14;const lines=['TAPE LES TAUPES QUI SORTENT !','NORMALE : +10   DORÉE : +50','ENCHAÎNE LES COUPS : COMBO X1,5 X2 X3','UN COUP DANS LE VIDE ARRÊTE LE COMBO','60 SECONDES · ÇA ACCÉLÈRE !'];
+ y=H.cy+r+14}const lines=['TAPE LES TAUPES QUI SORTENT !','NORMALE : +10   DORÉE : +50','ENCHAÎNE LES COUPS : COMBO X1,5 X2 X3','UN COUP DANS LE VIDE ARRÊTE LE COMBO','60 SECONDES · ÇA ACCÉLÈRE !'];
  lines.forEach((l,i)=>{const c=i==1?'#ffe14f':'#ffffff';if(axTW(l)<w-8){axCText(x,l,w/2,y,c,1,'#1a0c06');y+=11}});
  const d=WM.api?WM.api.data():{};y+=4;axCText(x,'MEILLEUR SCORE '+fmt(d.best||0),w/2,y,'#7cff6b',1,'#1a0c06');y+=16;
  const bw=Math.min(w-40,140),bh=22;WM.playBtn={x:Math.round(w/2-bw/2),y:Math.min(y,h-bh-10),w:bw,h:bh};btn(x,WM.playBtn,'> JOUER','#ffd23f','#b8860b',true);
@@ -144,10 +198,10 @@ function pointer(type,sx,sy){if(!WM.L)return;if(type=='move'){WM.ham.x=sx;WM.ham
 const KEYS={Numpad7:0,Numpad8:1,Numpad9:2,Numpad4:3,Numpad5:4,Numpad6:5,Numpad1:6,Numpad2:7,Numpad3:8,KeyQ:0,KeyW:1,KeyE:2,KeyA:3,KeyS:4,KeyD:5,KeyZ:6,KeyX:7,KeyC:8};
 function key(e){if(!WM.api)return;if(e.code=='KeyM'){toggleSon();return}const i=KEYS[e.code];if(i==null||WM.phase!='play')return;e.preventDefault();e.stopPropagation();if(e.repeat)return;WM.cur=i;WM.kbd=1;WM.ham.vis=.6;whack(i)}
 // ---------- cycle de vie ----------
-const Mole={start(api){WM.api=api;const d=api.data();WM.son=d.son||0;WM.phase='home';WM.L=null;WM.okN=null;WM.holes=[];WM.parts=[];WM.pops=[];WM.msg=null;WM.over=null;WM.score=0;WM.combo=0;WM.time=DUR;WM.kbd=0;WM.cur=4;
+const Mole={hires:2,start(api){lastD3=0;PERF.acc=0;PERF.n=0;WM.api=api;const d=api.data();WM.son=d.son||0;WM.phase='home';WM.L=null;WM.okN=null;WM.holes=[];WM.parts=[];WM.pops=[];WM.msg=null;WM.over=null;WM.score=0;WM.combo=0;WM.time=DUR;WM.kbd=0;WM.cur=4;
   addEventListener('keydown',key,true);music(.6)},
  update,draw,pointer,
- stop(){removeEventListener('keydown',key,true);try{JEUSON.sfxLevel(1);JEUSON.stop()}catch(e){}WM.api=null;WM.phase='home';WM.holes.forEach(h=>h.m=null);WM.parts=[];WM.pops=[];WM.msg=null;WM.L=null},
- ownsKey(c){return WM.phase=="play"&&KEYS[c]!=null},_state:WM,_whack:whack,_spawn:spawn};
+ stop(){glHide();removeEventListener('keydown',key,true);try{JEUSON.sfxLevel(1);JEUSON.stop()}catch(e){}WM.api=null;WM.phase='home';WM.holes.forEach(h=>h.m=null);WM.parts=[];WM.pops=[];WM.msg=null;WM.L=null},
+ ownsKey(c){return WM.phase=="play"&&KEYS[c]!=null},_state:WM,_whack:whack,_spawn:spawn,_holeAt:holeAt,_perf:PERF};
 ARC.register('mole',Mole);
 })();

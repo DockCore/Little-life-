@@ -3,3 +3,5 @@
 .arcx canvas{position:absolute;display:block;image-rendering:pixelated;touch-action:none;outline:none;cursor:pointer}
 .arcx canvas.arcHi{image-rendering:auto;pointer-events:none;cursor:default}
 .arcx canvas.arcHi[hidden]{display:none}
+
+.arcx canvas.arcGl{image-rendering:auto}
